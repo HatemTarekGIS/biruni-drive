@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9kd/uHAkyWe7HTZVKC8CM6G+FhaCl3s+VigVAz2NNiA=' https://accounts.google.com/gsi/client https://apis.google.com; style-src 'unsafe-inline'; connect-src https://accounts.google.com/gsi/ https://www.googleapis.com https://apis.google.com; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://apis.google.com; img-src 'none'; base-uri 'none'; form-action 'none'">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TgUhAetNfZNKpM0nEhwhmyYXhUfobT44heIl23SuYz0=' https://accounts.google.com/gsi/client https://apis.google.com; style-src 'unsafe-inline'; connect-src https://accounts.google.com/gsi/ https://www.googleapis.com https://apis.google.com; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://apis.google.com; img-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <title>Biruni GIS · Google Drive</title>
@@ -19,9 +19,20 @@ button:disabled{background:#e5e7eb;border-color:#d1d5db;color:#6b7280;cursor:def
 QR code instead.</p><p dir="rtl">هذه الصفحة تربط جوجل درايف بصفحة صور الموقع في بيروني. افتح صفحة الصور من رمز QR الخاص بالمكتب.</p></div>
 <script>
 const CID='890626226614-mcaetshbj40i1ffpfrg9l42d50dhl1c4.apps.googleusercontent.com',SCOPE='https://www.googleapis.com/auth/drive.file',API='https://www.googleapis.com',PARENT='https://photos.biruni-gis.com',GSI='https://accounts.google.com/gsi/client',PICKER='https://apis.google.com/js/api.js',APPID='890626226614';
+const TX={"ar": {"err": "تعذر ربط Google Drive.", "hint": "شارك المكتب مجلدًا باسم {name} مع حساب Google الخاص بك. اختره مرة واحدة.", "pick": "اختيار مجلد المكتب", "wrong": "هذا ليس مجلد المكتب. اختر المجلد المسمى {name}."}, "en": {"err": "Google Drive could not be linked.", "hint": "The office shared a folder named {name} with your Google account. Choose it once.", "pick": "Choose the office folder", "wrong": "That is not the office's folder. Choose the one named {name}."}, "es": {"err": "No se pudo vincular Google Drive.", "hint": "La oficina compartió una carpeta llamada {name} con su cuenta de Google. Elíjala una sola vez.", "pick": "Elegir la carpeta de la oficina", "wrong": "Esa no es la carpeta de la oficina. Elija la que se llama {name}."}, "fa": {"err": "اتصال Google Drive امکان‌پذیر نبود.", "hint": "دفتر پوشه‌ای با نام {name} را با حساب Google شما هم‌رسانی کرده است. یک بار آن را انتخاب کنید.", "pick": "انتخاب پوشه دفتر", "wrong": "این پوشه دفتر نیست. پوشه‌ای با نام {name} را انتخاب کنید."}, "fr": {"err": "Impossible de lier Google Drive.", "hint": "Le bureau a partagé un dossier nommé {name} avec votre compte Google. Choisissez-le une fois.", "pick": "Choisir le dossier du bureau", "wrong": "Ce n'est pas le dossier du bureau. Choisissez celui nommé {name}."}, "pt_BR": {"err": "Não foi possível vincular o Google Drive.", "hint": "O escritório compartilhou uma pasta chamada {name} com sua conta do Google. Escolha-a uma vez.", "pick": "Escolher a pasta do escritório", "wrong": "Essa não é a pasta do escritório. Escolha a que se chama {name}."}, "tr": {"err": "Google Drive bağlanamadı.", "hint": "Ofis, Google hesabınızla {name} adlı bir klasör paylaştı. Bir kez seçin.", "pick": "Ofis klasörünü seç", "wrong": "Bu ofisin klasörü değil. Adı {name} olanı seçin."}};
 const $=i=>document.getElementById(i);
 const TO=window.opener||(window.parent!==window?window.parent:null);
-const MODE=window.opener?'popup':(TO?'iframe':'alone');
+/* Biruni's Android app opens this page in the browser (Google's Picker cannot run in its WebView) with
+   #app=1&st=<state>&name=<folder>&l=<lang>&t=<token>&exp=<ms>; the answer goes back to the app through
+   PARENT/p/drive/#folder=..&name=..&state=.. (the app checks the state). The fragment is wiped at once. */
+const APPQ=(()=>{if(TO)return null;const h=new URLSearchParams(location.hash.slice(1));
+ const st=h.get('st')||'',name=h.get('name')||'',t=h.get('t')||'',exp=+h.get('exp');
+ if(h.get('app')!=='1'||!/^[0-9a-f]{32}$/.test(st)||!/^biruni-photos-[0-9a-f]{16}$/.test(name))return null;
+ try{history.replaceState(null,'',location.pathname)}catch(e){}
+ const l=h.get('l')||'en';return {st:st,name:name,t:t,exp:exp,tx:TX[l]||TX[l.split('_')[0]]||TX.en,
+  rtl:/^(ar|fa|he|ur)/.test(l)}})();
+const MODE=APPQ?'app':window.opener?'popup':(TO?'iframe':'alone');
+function appBack(q){location.replace(PARENT+'/p/drive/#'+q+'&state='+APPQ.st)}
 let nonce='',tc=null,gsiOk=false,gsiErr=false,pending=false,pick=null,tok=null,picking=false,autoPicked=false,pkLoad=null;
 function post(m){if(!TO)return;m.v=1;try{TO.postMessage(m,PARENT)}catch(e){}}
 function say(m){if(nonce){m.nonce=nonce;post(m)}}
@@ -45,14 +56,17 @@ async function openPicker(){if(picking||!pick||!tokOk(tok))return;picking=true;r
    .setMimeTypes(F).setMode(P.DocsViewMode.LIST).setQuery(pick.name);if(shared)v.setOwnedByMe(false);return v};
   new P.PickerBuilder().addView(view(true)).addView(view(false)).setOAuthToken(tok.t).setAppId(APPID)
    .setCallback(onPick).build().setVisible(true)}
- catch(e){picking=false;ready();say({type:'biruni-drive-error',code:'picker'})}}
+ catch(e){picking=false;ready();if(MODE==='app'){$('hint').textContent=APPQ.tx.err;return}
+  say({type:'biruni-drive-error',code:'picker'})}}
 function onPick(d){const P=google.picker,a=d[P.Response.ACTION];
  if(a===P.Action.PICKED){picking=false;ready();const doc=(d[P.Response.DOCUMENTS]||[])[0]||{};
   const id=doc[P.Document.ID],name=doc[P.Document.NAME],mt=doc[P.Document.MIME_TYPE];
   if(name===pick.name&&mt==='application/vnd.google-apps.folder'&&typeof id==='string'&&/^[\w-]{10,128}$/.test(id)){
-   $('hint').textContent='';say({type:'biruni-drive-folder',id:id,name:name});setTimeout(()=>window.close(),400)}
+   $('hint').textContent='';if(MODE==='app'){appBack('folder='+encodeURIComponent(id)+'&name='+name);return}
+   say({type:'biruni-drive-folder',id:id,name:name});setTimeout(()=>window.close(),400)}
   else $('hint').textContent=pick.wrong}
- else if(a===P.Action.CANCEL){picking=false;ready();say({type:'biruni-drive-error',code:'pick_cancel'})}}
+ else if(a===P.Action.CANCEL){picking=false;ready();if(MODE==='app'){appBack('error=pick_cancel');return}
+  say({type:'biruni-drive-error',code:'pick_cancel'})}}
 document.addEventListener('securitypolicyviolation',e=>{
  $('csp').textContent='CSP: '+e.effectiveDirective+' '+String(e.blockedURI||'').slice(0,100)});
 function fail(code){pending=false;ready();say({type:'biruni-drive-error',code:code})}
@@ -84,6 +98,11 @@ window.addEventListener('message',e=>{
  if(fresh){if(gsiErr)say({type:'biruni-drive-error',code:'gsi'});
   const c=cachedTok();if(c)say({type:'biruni-drive-token',token:c.t,exp:+c.exp,cached:true})}});
 if(MODE==='alone'){$('alone').hidden=false}
+else if(MODE==='app'){const x=APPQ.tx;document.documentElement.dir=APPQ.rtl?'rtl':'ltr';$('ui').hidden=false;
+ nonce=APPQ.st;pick={name:APPQ.name,wrong:String(x.wrong||'').replace('{name}',APPQ.name)};
+ $('hint').textContent=String(x.hint||'').replace('{name}',APPQ.name);$('go').textContent=x.pick||'Google Drive';
+ const t={t:APPQ.t,exp:APPQ.exp};if(/^[A-Za-z0-9._~-]{1,4096}$/.test(t.t)&&tokOk(t))tok=t;else $('hint').textContent=x.err;
+ ready();if(tok){autoPicked=true;openPicker()}}
 else{$('ui').hidden=false;showWho();post({type:'biruni-drive-ready',mode:MODE});
  const s=document.createElement('script');s.src=GSI;s.async=true;
  s.onload=()=>{try{tc=google.accounts.oauth2.initTokenClient({client_id:CID,scope:SCOPE,callback:onToken,
