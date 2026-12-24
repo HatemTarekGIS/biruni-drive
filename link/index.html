@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QOokW6Q42e9X4scEPuCxNuz4cDGIWSJfAyxZ7Ub66Is=' https://accounts.google.com/gsi/client https://apis.google.com; style-src 'unsafe-inline'; connect-src https://accounts.google.com/gsi/ https://www.googleapis.com https://apis.google.com; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://apis.google.com; img-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
-<title>Biruni GIS · Google Drive</title>
+<meta name="color-scheme" content="light dark"><title>Biruni GIS · Google Drive</title>
 <style>
 html,body{margin:0;background:#fff;color:#1f2933;font:15px/1.45 system-ui,"Segoe UI",Roboto,Arial,sans-serif}
 .w{padding:8px}
@@ -11,6 +11,9 @@ button{display:block;width:100%;min-height:44px;padding:10px 12px;border:1px sol
 button:disabled{background:#e5e7eb;border-color:#d1d5db;color:#6b7280;cursor:default}
 .d{color:#52606d;font-size:13px;margin-top:6px;overflow-wrap:anywhere}
 .alone{max-width:520px;margin:24px auto;padding:0 16px}.alone h1{font-size:18px}
+/* the colours of the photos page, so the frame is not a white box on a dark card */
+@media (prefers-color-scheme:dark){html,body{background:#171B20;color:#E8ECEF}.d{color:#97A3AE}
+ button:disabled{background:#262C33;border-color:#262C33;color:#97A3AE}}
 </style></head><body>
 <div class="w" id="ui" hidden><div class="d" id="hint"></div><button id="go" type="button" disabled>Google Drive</button>
 <div class="d" id="who"></div><div class="d" id="csp"></div></div>
